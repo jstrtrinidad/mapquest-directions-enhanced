@@ -37,6 +37,10 @@ ENHANCEMENTS OVER THE LAB 4.9.2 CODE
         Luzon (Visayas, Mindanao, ferry islands, other countries) is rejected,
         because trips are made by car, bike or foot.
 
+    Final deliverable:
+    15. Webex Teams notifications: every successful trip is posted as a summary
+        to the team's Webex room (see webex_notify.py). Skipped if not set up.
+
 HOW TO RUN
     pip install -r requirements.txt
     Put GRAPHHOPPER_API_KEY=your_key in a .env file (never commit it), or
@@ -61,7 +65,8 @@ FUNCTION INDEX
     format_duration ............. milliseconds -> "3 hrs 28 mins"
     format_distance ............. metres -> text in the chosen unit
     print_trip / print_directions summary + wrapped, paged directions table
-    save_trip / show_history .... JSON trip history
+    save_trip / load_history / show_history ... JSON trip history
+    notify_webex ................ post the trip summary to Webex Teams
     get_api_key / choose_units / choose_vehicle / choose_location ... prompts
     run / main .................. program loop and clean exit
 """
@@ -74,6 +79,8 @@ import urllib.parse
 from datetime import datetime, timedelta
 
 import requests
+
+import webex_notify
 
 try:                                    # optional: read the key from a .env file
     from dotenv import load_dotenv
@@ -380,13 +387,19 @@ def save_trip(orig, dest, vehicle, path):
         print(paint("(Could not save trip history.)", "yellow"))
 
 
-def show_history():
-    """Print saved trips, newest last."""
+def load_history():
+    """Return the saved trips as a list (oldest first); an empty list if none or unreadable."""
     try:
         with open(HISTORY_FILE, encoding="utf-8") as handle:
             history = json.load(handle)
     except (OSError, ValueError):
-        history = []
+        return []
+    return history if isinstance(history, list) else []
+
+
+def show_history():
+    """Print saved trips, newest last."""
+    history = load_history()
     if not history:
         print("No trips saved yet.")
         return
@@ -394,6 +407,20 @@ def show_history():
         print("{}  {} -> {} by {}  {:.1f} km  {}".format(
             item["when"], item["from"], item["to"], item["vehicle"],
             item["distance_m"] / 1000, format_duration(item["duration_ms"])))
+
+
+# --------------------------------------------------------------------------- #
+# Webex Teams notification
+# --------------------------------------------------------------------------- #
+def notify_webex(orig, dest, vehicle, units, path):
+    """Post this trip's summary to the Webex room. Returns (result, message), see webex_notify."""
+    summary = webex_notify.build_summary(
+        orig["name"], dest["name"], vehicle,
+        format_distance(path["distance"], units),
+        format_duration(path["time"]),
+        format_eta(path["time"]),
+        len(path["instructions"]))
+    return webex_notify.send_message(summary)
 
 
 # --------------------------------------------------------------------------- #
@@ -510,6 +537,8 @@ def run():
         if status == 200:
             print_trip(orig, dest, vehicle, units, data["paths"][0])
             save_trip(orig, dest, vehicle, data["paths"][0])
+            sent, message = notify_webex(orig, dest, vehicle, units, data["paths"][0])
+            print(paint(message, {True: "green", False: "red", None: "yellow"}[sent]))
         else:
             print(paint("Routing error {}: {}".format(status, data.get("message", "Unknown")), "red"))
             print(paint("*" * 49, "red"))

@@ -2,8 +2,8 @@
 Shared test setup for the 3Bytes Route Planner.
 
 - Puts app/ on the import path so tests can `import graphhopper_enhanced`.
-- Blocks real internet access: every Graphhopper call must be faked, so the
-  tests run without an API key (locally and on GitHub Actions).
+- Blocks real internet access: every Graphhopper and Webex call must be faked,
+  so the tests run without an API key or bot token (locally, GitHub Actions, Jenkins).
 - Gives each test its own empty trip_history.json in a temporary folder.
 """
 
@@ -24,6 +24,14 @@ def no_real_network(monkeypatch):
     def refuse(*args, **kwargs):
         raise AssertionError("A test tried to use the real internet - fake the API call instead")
     monkeypatch.setattr(gh.requests, "get", refuse)
+    monkeypatch.setattr(gh.requests, "post", refuse)     # covers Webex too
+
+
+@pytest.fixture(autouse=True)
+def no_webex_settings(monkeypatch):
+    """Start every test with Webex NOT set up, even if your real .env has a token."""
+    monkeypatch.delenv("WEBEX_BOT_TOKEN", raising=False)
+    monkeypatch.delenv("WEBEX_ROOM_ID", raising=False)
 
 
 @pytest.fixture(autouse=True)

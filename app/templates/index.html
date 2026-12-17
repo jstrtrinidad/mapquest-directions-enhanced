@@ -4,407 +4,540 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>3Bytes Route Planner</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23c2410c'/%3E%3Ccircle cx='10' cy='22' r='3' fill='none' stroke='white' stroke-width='2.5'/%3E%3Ccircle cx='22' cy='10' r='3' fill='none' stroke='white' stroke-width='2.5'/%3E%3Cpath d='M12.5 22h5.5a4.5 4.5 0 0 0 0-9h-4a4.5 4.5 0 0 1 0-9h5' fill='none' stroke='white' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%231d4ed8'/%3E%3Cpath d='M8.6 18.6c2.6 0 3.2-1.4 3.9-2.6.7-1.3 1.4-2.4 3.5-2.4' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-dasharray='0.1 3.1'/%3E%3Ccircle cx='6.2' cy='18.6' r='2.4' fill='white'/%3E%3Cpath d='M16.4 2.8a4.6 4.6 0 0 1 4.6 4.6c0 3.4-4.6 7.2-4.6 7.2s-4.6-3.8-4.6-7.2a4.6 4.6 0 0 1 4.6-4.6z' fill='white'/%3E%3Ccircle cx='16.4' cy='7.4' r='1.7' fill='%231d4ed8'/%3E%3C/svg%3E">
 <!-- Leaflet draws the map; OpenStreetMap provides the map tiles -->
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
+  /* ==========================================================
+     Design tokens: cool neutrals + one accent (route blue).
+     The logo and the route line share the same blue family.
+     ========================================================== */
   :root {
-    --bg: #f4f2ee;              /* warm beige, as in the original design */
+    --bg: #f4f5f7;
     --surface: #ffffff;
-    --ink: #111827;
-    --muted: #4b5563;
-    --faint: #6b7280;
-    --line: #e5e7eb;
-    --field-line: #d1d5db;
-    --accent: #c2410c;          /* buttons: white text passes contrast */
-    --accent-hover: #9a3412;
+    --ink: #0f172a;
+    --muted: #475569;
+    --faint: #64748b;
+    --line: #e2e8f0;
+    --field-line: #cbd5e1;
+    --field-bg: #f8fafc;
+    --accent: #1d4ed8;          /* buttons, selection, focus, route, destination */
+    --accent-hover: #1e40af;
     --accent-ink: #ffffff;
-    --accent-bright: #ea580c;   /* logo and highlights */
-    --accent-soft: #fff4ed;
-    --accent-line: #fdba8c;
-    --warn: #92400e;
-    --warn-soft: #fffbeb;
-    --warn-line: #fcd34d;
-    --error: #b42318;
-    --error-soft: #fef3f2;
-    --error-line: #fecdca;
-    --radius: 14px;
-    --shadow: 0 1px 2px rgba(17, 24, 39, .05), 0 4px 16px rgba(17, 24, 39, .06);
+    --accent-soft: #eef3ff;
+    --accent-line: #c7d7fe;
+    --brand: #1d4ed8;           /* logo */
+    --route: #2563eb;           /* route line on the map */
+    --route-casing: #ffffff;
+    --warn: #92400e; --warn-soft: #fffbeb; --warn-line: #fcd34d;
+    --error: #b42318; --error-soft: #fef3f2; --error-line: #fecdca;
+    --ok: #067647; --ok-soft: #ecfdf3; --ok-line: #abefc6;
+    --radius: 12px;
+    --header: 72px;
+    --panel: 440px;
+    --float-shadow: 0 1px 2px rgba(15, 23, 42, .06), 0 6px 20px rgba(15, 23, 42, .10);
   }
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
-      --bg: #0f1115; --surface: #171a21; --ink: #f3f4f6; --muted: #aeb4bf; --faint: #8b93a1;
-      --line: #2a2f3a; --field-line: #3a4150;
-      --accent: #f97316; --accent-hover: #fb923c; --accent-ink: #111827;
-      --accent-bright: #f97316; --accent-soft: #2b1d14; --accent-line: #7c3f17;
+      --bg: #0b0f17; --surface: #111827; --ink: #e5e7eb; --muted: #a3acb9; --faint: #8b95a5;
+      --line: #1f2937; --field-line: #334155; --field-bg: #0f1623;
+      --accent: #60a5fa; --accent-hover: #93c5fd; --accent-ink: #0b1220;
+      --accent-soft: #132340; --accent-line: #1e3a6b;
+      --brand: #2563eb; --route: #60a5fa; --route-casing: #0b1220;
       --warn: #fcd34d; --warn-soft: #2a2412; --warn-line: #6b5520;
       --error: #fca5a1; --error-soft: #2d1716; --error-line: #6b2f2b;
-      --shadow: 0 1px 2px rgba(0,0,0,.4), 0 4px 16px rgba(0,0,0,.35);
+      --ok: #75e0a7; --ok-soft: #0f2a1c; --ok-line: #1f5c3a;
+      --float-shadow: 0 1px 2px rgba(0,0,0,.5), 0 6px 20px rgba(0,0,0,.45);
     }
   }
   :root[data-theme="dark"] {
-    --bg: #0f1115; --surface: #171a21; --ink: #f3f4f6; --muted: #aeb4bf; --faint: #8b93a1;
-    --line: #2a2f3a; --field-line: #3a4150;
-    --accent: #f97316; --accent-hover: #fb923c; --accent-ink: #111827;
-    --accent-bright: #f97316; --accent-soft: #2b1d14; --accent-line: #7c3f17;
+    --bg: #0b0f17; --surface: #111827; --ink: #e5e7eb; --muted: #a3acb9; --faint: #8b95a5;
+    --line: #1f2937; --field-line: #334155; --field-bg: #0f1623;
+    --accent: #60a5fa; --accent-hover: #93c5fd; --accent-ink: #0b1220;
+    --accent-soft: #132340; --accent-line: #1e3a6b;
+    --brand: #2563eb; --route: #60a5fa; --route-casing: #0b1220;
     --warn: #fcd34d; --warn-soft: #2a2412; --warn-line: #6b5520;
     --error: #fca5a1; --error-soft: #2d1716; --error-line: #6b2f2b;
-    --shadow: 0 1px 2px rgba(0,0,0,.4), 0 4px 16px rgba(0,0,0,.35);
+    --ok: #75e0a7; --ok-soft: #0f2a1c; --ok-line: #1f5c3a;
+    --float-shadow: 0 1px 2px rgba(0,0,0,.5), 0 6px 20px rgba(0,0,0,.45);
   }
 
   * { box-sizing: border-box; }
+  html, body { height: 100%; }
   body {
-    margin: 0; min-height: 100vh; display: flex; flex-direction: column;
-    background: var(--bg); color: var(--ink);
-    font: 15px/1.55 Inter, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 15px/1.5 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, Roboto, Helvetica, Arial, sans-serif;
     -webkit-font-smoothing: antialiased;
   }
-  .container { width: 100%; max-width: 1240px; margin: 0 auto; padding: 0 24px; }
+  .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); border: 0; }
+  .hidden { display: none !important; }
 
-  /* ---------- header / brand ---------- */
-  .site-header {
-    position: sticky; top: 0; z-index: 1000;
-    background: var(--surface); border-bottom: 1px solid var(--line);
+  /* ---------- header (translucent material) ---------- */
+  .topbar {
+    position: sticky; top: 0; z-index: 1000; height: var(--header);
+    display: flex; align-items: center; justify-content: center; padding: 0 20px;
+    background: color-mix(in srgb, var(--surface) 78%, transparent);
+    -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%);
+    border-bottom: 1px solid var(--line);
   }
-  .header-inner { display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 64px; }
   .brand { display: flex; align-items: center; gap: 12px; text-decoration: none; color: inherit; }
   .brand-mark {
-    width: 36px; height: 36px; border-radius: 10px; background: var(--accent-bright);
-    display: grid; place-items: center; flex: none;
+    width: 40px; height: 40px; border-radius: 11px; display: grid; place-items: center; flex: none;
+    background: linear-gradient(180deg, color-mix(in srgb, var(--brand) 82%, #fff), var(--brand));
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.18), 0 1px 2px rgba(15,23,42,.2);
   }
-  .brand-mark svg { width: 20px; height: 20px; }
-  .brand-name { display: flex; align-items: baseline; gap: 8px; font-weight: 700; font-size: 17px; letter-spacing: -0.02em; }
-  .brand-name span { font-weight: 500; color: var(--muted); font-size: 15px; letter-spacing: 0; }
-  .header-note {
-    font-size: 13px; color: var(--muted); background: var(--bg);
-    border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; white-space: nowrap;
-  }
+  .brand-mark svg { width: 25px; height: 25px; }
+  .brand-name { display: flex; flex-direction: column; gap: 4px; }
+  .brand-name strong { font-size: 20px; line-height: 1; font-weight: 750; letter-spacing: -0.03em; }
+  .brand-name span { font-size: 11px; line-height: 1; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); }
 
-  /* ---------- page ---------- */
-  .page-intro { padding: 32px 0 20px; }
-  .page-intro h1 { margin: 0 0 6px; font-size: 28px; line-height: 1.2; font-weight: 700; letter-spacing: -0.02em; }
-  .page-intro p { margin: 0; color: var(--muted); max-width: 640px; }
-  .layout {
-    display: grid; grid-template-columns: minmax(340px, 400px) minmax(0, 1fr);
-    gap: 24px; align-items: start; padding-bottom: 32px;
+  /* ---------- app shell: panel left, map right ---------- */
+  .app {
+    display: grid; grid-template-columns: var(--panel) minmax(0, 1fr);
+    height: calc(100vh - var(--header)); height: calc(100dvh - var(--header));
   }
-  .output { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
-  .card {
-    background: var(--surface); border: 1px solid var(--line);
-    border-radius: var(--radius); box-shadow: var(--shadow); padding: 22px;
+  .panel {
+    background: var(--surface); border-right: 1px solid var(--line);
+    overflow-y: auto; overscroll-behavior: contain;
+    display: flex; flex-direction: column;
   }
-  .form-card { min-height: 560px; }
-  .step + .step { border-top: 1px solid var(--line); margin-top: 22px; padding-top: 22px; }
-  .step-title {
-    display: flex; align-items: center; gap: 10px; margin: 0 0 14px;
-    font-size: 15px; font-weight: 650;
-  }
-  .num {
-    width: 26px; height: 26px; border-radius: 8px; flex: none;
-    background: var(--accent-soft); color: var(--accent);
-    display: grid; place-items: center; font-size: 12px; font-weight: 700;
-  }
+  .panel-head { padding: 24px 24px 4px; }
+  .panel-head h1 { margin: 0; font-size: 24px; line-height: 1.15; font-weight: 700; letter-spacing: -0.025em; }
+  .panel-head p { margin: 6px 0 0; color: var(--muted); font-size: 14px; }
 
-  /* ---------- places ---------- */
-  .block { margin-bottom: 16px; }
-  label.field {
-    display: flex; align-items: center; gap: 8px;
-    font-weight: 600; font-size: 13px; margin: 0 0 6px; color: var(--ink);
+  .section { padding: 20px 24px; }
+  .section + .section { border-top: 1px solid var(--line); }
+  .label {
+    margin: 0 0 10px; font-size: 12px; font-weight: 600; color: var(--faint);
+    text-transform: uppercase; letter-spacing: 0.06em;
   }
-  label.field::before {
-    content: ""; width: 8px; height: 8px; border-radius: 50%; flex: none;
-    background: var(--ink);
+  .label + .segmented { margin-bottom: 18px; }
+  .label + .segmented:last-child { margin-bottom: 0; }
+  .helper {
+    margin: 12px 48px 0 24px; padding: 9px 12px; display: flex; gap: 8px; align-items: flex-start;
+    font-size: 13px; line-height: 1.45; color: var(--muted);
+    background: var(--bg); border: 1px solid var(--line); border-radius: 10px;
   }
-  [data-place="to"] label.field::before { background: var(--accent-bright); }
-  .row { display: flex; gap: 8px; }
+  .helper svg { width: 16px; height: 16px; flex: none; margin-top: 1px; color: var(--muted); }
+  .helper span { color: var(--muted); }
+  .helper strong { color: var(--ink); font-weight: 650; }
+
+  /* ---------- route fields: dot-and-line, Maps style ---------- */
+  .route-fields { position: relative; padding-right: 48px; }
+  .block { position: relative; padding-left: 24px; }
+  .block + .block { margin-top: 10px; }
+  .block::before {                                   /* the place marker */
+    content: ""; position: absolute; left: 0; top: 16px; width: 12px; height: 12px; border-radius: 50%;
+    background: var(--ink); box-shadow: 0 0 0 3px var(--surface), 0 0 0 4px var(--field-line);
+  }
+  .block[data-place="to"]::before { background: var(--accent); box-shadow: 0 0 0 3px var(--surface), 0 0 0 4px var(--accent-line); }
+  .block[data-place="from"]::after {                 /* connector down to the destination marker */
+    content: ""; position: absolute; left: 5px; top: 31px; bottom: -25px;
+    border-left: 2px dotted var(--field-line);
+  }
+  .input-wrap { position: relative; }
   input[type=text] {
-    flex: 1; min-width: 0; height: 44px; padding: 0 14px;
+    width: 100%; height: 44px; padding: 0 40px 0 14px;
     border: 1px solid var(--field-line); border-radius: 10px;
-    background: var(--surface); color: var(--ink); font: inherit;
-    transition: border-color .15s, box-shadow .15s;
+    background: var(--field-bg); color: var(--ink); font: inherit;
+    text-overflow: ellipsis;
+    transition: border-color .15s, box-shadow .15s, background .15s;
   }
   input[type=text]::placeholder { color: var(--faint); }
   input[type=text]:hover { border-color: var(--faint); }
-  input[type=text]:focus { outline: none; border-color: var(--accent-bright); box-shadow: 0 0 0 3px var(--accent-soft); }
+  input[type=text]:focus { outline: none; background: var(--surface); border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .input-wrap.is-set input { background: var(--surface); font-weight: 500; }
 
   button {
-    font: inherit; cursor: pointer; height: 44px; padding: 0 16px;
-    border: 1px solid var(--field-line); border-radius: 10px;
+    font: inherit; cursor: pointer; border: 1px solid var(--field-line); border-radius: 10px;
     background: var(--surface); color: var(--ink); font-weight: 600; font-size: 14px;
-    transition: background .15s, border-color .15s, color .15s;
+    transition: background .15s, border-color .15s, color .15s, transform 100ms ease-out, filter .15s;
   }
   button:hover { background: var(--bg); }
-  button:focus-visible { outline: 2px solid var(--accent-bright); outline-offset: 2px; }
-  button:disabled { opacity: .5; cursor: not-allowed; }
+  button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  button:disabled { cursor: not-allowed; }
+  button:active:not(:disabled) { transform: scale(0.97); }
 
+  /* clear (x) and loading spinner inside the field */
+  .clear {
+    position: absolute; right: 6px; top: 8px; width: 28px; height: 28px; padding: 0;
+    border: 0; border-radius: 50%; background: transparent; color: var(--faint);
+    display: grid; place-items: center;
+  }
+  .clear svg { width: 16px; height: 16px; }
+  .clear:hover { background: var(--bg); color: var(--ink); }
+  .input-wrap .spinner {
+    position: absolute; right: 12px; top: 14px; width: 16px; height: 16px; border-radius: 50%;
+    border: 2px solid var(--line); border-top-color: var(--accent); animation: spin .7s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* suggestions dropdown */
   ul.matches {
-    list-style: none; padding: 0; margin: 10px 0 0;
-    border: 1px solid var(--line); border-radius: 10px; overflow: hidden;
+    position: absolute; z-index: 30; left: 0; right: 0; top: calc(100% + 6px);
+    list-style: none; padding: 6px; margin: 0; max-height: 300px; overflow-y: auto;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--float-shadow);
   }
-  ul.matches:empty { display: none; }
-  ul.matches li + li { border-top: 1px solid var(--line); }
-  ul.matches button {
-    width: 100%; height: auto; padding: 11px 14px; border: 0; border-radius: 0; font-weight: 500;
-    display: flex; justify-content: space-between; align-items: center; gap: 10px;
-    text-align: left; background: var(--surface);
+  ul.matches li[role=option] {
+    display: grid; grid-template-columns: 18px 1fr auto; gap: 2px 10px; align-items: start;
+    padding: 9px 10px; border-radius: 8px; cursor: pointer;
   }
-  ul.matches button[aria-pressed=true] { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent-bright); }
-  .tag { font-size: 12px; color: var(--muted); white-space: nowrap; font-weight: 500; }
-  .tag.warn { color: var(--warn); font-weight: 600; }
+  ul.matches li[role=option] svg { width: 16px; height: 16px; margin-top: 2px; color: var(--faint); }
+  ul.matches li[aria-selected=true] { background: var(--accent-soft); }
+  ul.matches li[aria-selected=true] svg { color: var(--accent); }
+  ul.matches .primary-name { font-weight: 600; font-size: 14px; }
+  ul.matches .secondary-name { grid-column: 2; font-size: 13px; color: var(--faint); }
+  ul.matches .empty { padding: 10px; font-size: 14px; color: var(--muted); }
+  .tag { font-size: 12px; color: var(--faint); white-space: nowrap; font-weight: 500; text-transform: capitalize; }
+  .tag.warn { color: var(--warn); font-weight: 600; text-transform: none; }
 
-  .chosen {
-    margin-top: 10px; padding: 10px 12px;
-    display: flex; justify-content: space-between; align-items: center; gap: 10px;
-    background: var(--accent-soft); border: 1px solid var(--accent-line);
-    border-radius: 10px; font-size: 14px; font-weight: 600;
+  /* swap start and destination */
+  .swap {
+    position: absolute; right: 0; top: 50%; transform: translateY(-50%);
+    width: 36px; height: 36px; padding: 0; border-radius: 50%;
+    display: grid; place-items: center; color: var(--muted);
   }
-  .chosen:empty { display: none; }
-  .chosen button { height: 32px; padding: 0 10px; font-size: 13px; font-weight: 600; }
+  .swap svg { width: 18px; height: 18px; }
+  .swap:hover { color: var(--accent); border-color: var(--accent-line); background: var(--accent-soft); }
+  .swap:active:not(:disabled) { transform: translateY(-50%) scale(0.94); }
 
-  /* ---------- vehicle + units ---------- */
-  .vehicle-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-  .vehicle-option {
-    height: auto; padding: 14px 8px 12px; display: grid; justify-items: center; gap: 8px;
-    border: 1.5px solid var(--field-line); border-radius: 12px;
-    background: var(--surface); color: var(--muted); font-weight: 600; font-size: 14px;
-  }
-  .vehicle-option svg { width: 26px; height: 26px; }
-  .vehicle-option:hover { border-color: var(--faint); background: var(--surface); color: var(--ink); }
-  .vehicle-option[aria-pressed=true] {
-    border-color: var(--accent-bright); background: var(--accent-soft); color: var(--accent);
-    box-shadow: 0 0 0 3px var(--accent-soft);
-  }
-  .units-label { margin: 18px 0 8px; }
+  /* ---------- one control style for every single choice ---------- */
   .segmented {
-    display: flex; border: 1px solid var(--field-line); border-radius: 10px;
-    overflow: hidden; background: var(--surface);
+    display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; padding: 4px;
+    background: var(--bg); border: 1px solid var(--line); border-radius: 12px;
   }
   .segmented button {
-    flex: 1; height: 40px; padding: 0 8px; border: 0; border-radius: 0;
-    background: transparent; font-weight: 500; color: var(--muted);
+    height: 38px; padding: 0 8px; border: 0; border-radius: 8px; background: transparent;
+    color: var(--muted); font-weight: 500; display: flex; align-items: center; justify-content: center; gap: 7px;
   }
-  .segmented button + button { border-left: 1px solid var(--field-line); }
-  .segmented button:hover { background: var(--bg); color: var(--ink); }
-  .segmented button[aria-pressed=true] { background: var(--ink); color: var(--surface); font-weight: 600; }
+  .segmented button svg { width: 18px; height: 18px; flex: none; }
+  .segmented button:hover { color: var(--ink); background: color-mix(in srgb, var(--surface) 60%, transparent); }
+  .segmented button[aria-pressed=true] {
+    background: var(--surface); color: var(--ink); font-weight: 600;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, .08), 0 0 0 1px var(--line);
+  }
+  .segmented button[aria-pressed=true] svg { color: var(--accent); }
 
-  .primary {
-    width: 100%; height: 50px; margin-top: 22px;
-    background: var(--accent); border-color: var(--accent); color: var(--accent-ink);
-    font-weight: 650; font-size: 15px; border-radius: 12px;
-    box-shadow: 0 1px 2px rgba(0,0,0,.08);
+  /* ---------- Webex switch ---------- */
+  .switch-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; cursor: pointer; }
+  .switch-row strong { display: block; font-size: 14px; font-weight: 600; }
+  .switch-row small { display: block; font-size: 13px; color: var(--faint); margin-top: 2px; }
+  .switch-row input {
+    appearance: none; -webkit-appearance: none; flex: none; margin: 0; cursor: pointer;
+    width: 44px; height: 26px; border-radius: 999px; background: var(--field-line); position: relative;
+    transition: background .2s ease;
   }
-  .primary:hover:not(:disabled) { background: var(--accent-hover); border-color: var(--accent-hover); }
-  .primary:disabled { background: var(--bg); border-color: var(--line); color: var(--faint); opacity: 1; box-shadow: none; }
+  .switch-row input::after {
+    content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%;
+    background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: transform .2s cubic-bezier(.2,.8,.2,1);
+  }
+  .switch-row input:checked { background: var(--accent); }
+  .switch-row input:checked::after { transform: translateX(18px); }
+  .switch-row input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  /* ---------- primary action ---------- */
+  .cta {
+    position: sticky; bottom: 0; z-index: 2; padding: 16px 24px 18px;
+    background: color-mix(in srgb, var(--surface) 88%, transparent);
+    -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+    border-top: 1px solid var(--line);
+  }
+  .primary {
+    width: 100%; height: 48px; border: 0; border-radius: 12px;
+    background: var(--accent); color: var(--accent-ink); font-size: 15px; font-weight: 650;
+  }
+  .primary:hover:not(:disabled) { background: var(--accent-hover); }
+  .primary:active:not(:disabled) { transform: scale(0.985); }
+  .primary:disabled { background: var(--bg); color: var(--faint); box-shadow: inset 0 0 0 1px var(--field-line); }
+  .cta-hint { margin: 8px 0 0; text-align: center; font-size: 13px; color: var(--faint); }
+  .cta-hint:empty { display: none; }
 
   /* ---------- notices ---------- */
   #message:empty { display: none; }
-  .notice { padding: 11px 14px; border-radius: 10px; border: 1px solid; font-size: 14px; margin-top: 12px; }
+  .notice { padding: 10px 12px; border-radius: 10px; border: 1px solid; font-size: 14px; margin-top: 12px; }
   .notice.warn { background: var(--warn-soft); color: var(--warn); border-color: var(--warn-line); }
   .notice.error { background: var(--error-soft); color: var(--error); border-color: var(--error-line); }
-
-  /* ---------- map ---------- */
-  .map-wrap { position: relative; }
-  #map {
-    height: 560px; width: 100%;
-    border-radius: var(--radius); border: 1px solid var(--line);
-    box-shadow: var(--shadow); background: var(--surface);
-  }
-  .map-empty {
-    position: absolute; inset: 0; z-index: 500;
-    display: grid; place-items: center; pointer-events: none;
-  }
-  .map-empty-box {
-    background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
-    box-shadow: var(--shadow); padding: 18px 22px; max-width: 320px; text-align: center;
-    display: grid; gap: 4px;
-  }
-  .map-empty-box strong { font-size: 15px; font-weight: 650; }
-  .map-empty-box span { font-size: 13px; color: var(--muted); }
+  .notice.ok { background: var(--ok-soft); color: var(--ok); border-color: var(--ok-line); }
+  .notice.info { background: var(--bg); color: var(--muted); border-color: var(--line); }
 
   /* ---------- results ---------- */
-  #results .step-title { margin-bottom: 4px; }
-  .trip-title { margin: 0 0 16px 36px; font-size: 14px; color: var(--muted); }
-  .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0 0 20px; }
-  .stat { background: var(--bg); border-radius: 12px; padding: 14px; }
-  .stat small { display: block; color: var(--muted); font-size: 12px; font-weight: 500; margin-bottom: 4px; }
-  .stat strong { font-size: 16px; font-weight: 650; line-height: 1.35; }
-  ol.steps { list-style: none; padding: 0; margin: 0; counter-reset: step; }
-  ol.steps li {
-    counter-increment: step; display: grid; grid-template-columns: 30px 1fr auto;
-    gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); font-size: 14px;
+  .trip-title { margin: -2px 0 14px; font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
+  .trip-title small { display: block; font-weight: 500; font-size: 13px; color: var(--faint); margin-top: 2px; letter-spacing: 0; }
+  .stats { display: grid; grid-template-columns: 1.35fr 1.1fr 0.9fr; border: 1px solid var(--line); border-radius: var(--radius); margin: 0 0 14px; }
+  .stat { padding: 12px 14px; }
+  .stat + .stat { border-left: 1px solid var(--line); }
+  .stat small { display: block; color: var(--faint); font-size: 12px; font-weight: 500; margin-bottom: 2px; }
+  .stat strong { font-size: 15px; font-weight: 650; line-height: 1.35; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+  #webex-status:empty { display: none; }
+  #webex-status .notice { margin: 0 0 14px; }
+
+  .table-wrap { border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+  table.steps { width: 100%; border-collapse: collapse; font-size: 14px; }
+  table.steps th {
+    text-align: left; font-size: 12px; font-weight: 600; color: var(--faint);
+    background: var(--bg); padding: 9px 12px; border-bottom: 1px solid var(--line);
   }
-  ol.steps li::before {
-    content: counter(step); width: 26px; height: 26px; border-radius: 8px; background: var(--bg);
-    color: var(--muted); font-size: 12px; font-weight: 600; display: grid; place-items: center;
-    font-variant-numeric: tabular-nums;
+  table.steps td { padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  table.steps tr:last-child td { border-bottom: none; }
+  table.steps .no { width: 40px; color: var(--accent); font-weight: 650; font-variant-numeric: tabular-nums; }
+  table.steps .dist { width: 1%; color: var(--muted); white-space: nowrap; text-align: right; font-size: 13px; font-variant-numeric: tabular-nums; }
+  #more { width: 100%; height: 40px; margin-top: 12px; color: var(--accent); }
+
+  /* ---------- recent trips ---------- */
+  .trips { list-style: none; padding: 0; margin: 0; }
+  .trips li { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+  .trips li:first-child { padding-top: 0; }
+  .trips li:last-child { border-bottom: none; padding-bottom: 0; }
+  .trips .route { font-weight: 600; }
+  .trips .meta { color: var(--faint); font-size: 13px; }
+  .trips .when { text-align: right; color: var(--faint); font-size: 13px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .trips .meta { grid-column: 1 / -1; font-variant-numeric: tabular-nums; }
+
+  /* ---------- recent trips dropdown ---------- */
+  .dropdown summary {
+    list-style: none; cursor: pointer; display: flex; align-items: center; gap: 8px;
+    margin: -8px -10px; padding: 8px 10px; border-radius: 10px; user-select: none;
   }
-  ol.steps .dist { color: var(--muted); white-space: nowrap; font-size: 13px; }
-  #more { width: 100%; margin-top: 14px; }
+  .dropdown summary::-webkit-details-marker { display: none; }
+  .dropdown summary:hover { background: var(--bg); }
+  .dropdown summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .dropdown summary .label { margin: 0; }
+  .dropdown .count {
+    font-size: 12px; font-weight: 600; color: var(--muted); background: var(--bg);
+    border: 1px solid var(--line); border-radius: 999px; padding: 1px 8px; font-variant-numeric: tabular-nums;
+  }
+  .dropdown .chevron { width: 18px; height: 18px; margin-left: auto; color: var(--faint); transition: transform .2s cubic-bezier(.2,.8,.2,1); }
+  .dropdown[open] .chevron { transform: rotate(180deg); }
+  .dropdown[open] .trips { margin-top: 14px; animation: rise-in 240ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 
-  footer { color: var(--faint); font-size: 12px; padding: 20px 0 32px; margin-top: auto; }
-  footer .container { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .panel-foot { margin-top: auto; padding: 16px 24px 20px; font-size: 12px; color: var(--faint); border-top: 1px solid var(--line); }
 
-  .hidden { display: none !important; }
+  /* ---------- map ---------- */
+  .map-area { position: relative; min-width: 0; }
+  #map { position: absolute; inset: 0; background: var(--bg); }
+  .map-chip, .map-legend {
+    position: absolute; z-index: 500; background: var(--surface); color: var(--ink);
+    border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--float-shadow); font-size: 13px;
+  }
+  .map-chip { top: 16px; left: 16px; padding: 9px 12px; max-width: 280px; }
+  .map-chip strong { display: block; font-weight: 600; }
+  .map-chip span { color: var(--faint); }
+  .map-legend { left: 16px; bottom: 16px; padding: 8px 12px; display: flex; gap: 14px; align-items: center; }
+  .map-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
+  .map-legend .start { background: var(--ink); }
+  .map-legend .end { background: var(--accent); }
+  .map-legend .line { display: inline-block; width: 18px; height: 4px; border-radius: 2px; background: var(--route); margin-right: 6px; vertical-align: 2px; }
+  .map-legend .area { color: var(--faint); }
+  .leaflet-container { font: inherit; }
+  .leaflet-control-zoom { border: 1px solid var(--line) !important; box-shadow: var(--float-shadow) !important; border-radius: 10px !important; overflow: hidden; }
 
+  /* ---------- motion: content rises in from where it rests ---------- */
+  @keyframes rise-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+  #results, #history, ul.matches, .notice { animation: rise-in 200ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+
+  /* ---------- small screens: map on top, panel below ---------- */
   @media (max-width: 880px) {
-    .layout { grid-template-columns: 1fr; gap: 16px; }
-    .output { order: 2; }
-    #map { height: 360px; }
-    .form-card { min-height: 0; }
-    .header-note { display: none; }
+    .app { display: flex; flex-direction: column; height: auto; }
+    .map-area { order: -1; height: 42vh; min-height: 280px; }
+    .panel { border-right: 0; overflow: visible; }
+    .cta { position: static; background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; }
+    .map-legend .area { display: none; }
   }
-  @media (max-width: 480px) {
-    .container { padding: 0 16px; }
-    .page-intro { padding-top: 24px; }
-    .page-intro h1 { font-size: 24px; }
-    .stats { grid-template-columns: 1fr; }
-    .card { padding: 18px; }
+  @media (max-width: 420px) {
+    .section, .panel-head, .cta, .panel-foot { padding-left: 16px; padding-right: 16px; }
+    .segmented button span { font-size: 13px; }
+  }
+
+  /* ---------- accessibility preferences ---------- */
+  @media (prefers-reduced-motion: reduce) {
+    #results, #history, ul.matches, .notice { animation: fade-in 150ms ease both; }
+    .input-wrap .spinner { animation-duration: 1.6s; }
+    button:active:not(:disabled), .primary:active:not(:disabled) { transform: none; filter: brightness(0.94); }
+    .switch-row input, .switch-row input::after, .dropdown .chevron { transition: none; }
+    .dropdown[open] .trips { animation: fade-in 160ms ease both; }
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    .topbar, .cta { background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  }
+  @media (prefers-contrast: more) {
+    :root { --line: #94a3b8; --field-line: #64748b; --muted: #334155; --faint: #475569; }
+    .topbar, .cta { background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; }
   }
 </style>
 </head>
 <body>
 
-<header class="site-header">
-  <div class="container header-inner">
-    <a class="brand" href="/" aria-label="3Bytes Route Planner home">
-      <span class="brand-mark" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="6" cy="18" r="2.6"/><circle cx="18" cy="6" r="2.6"/>
-          <path d="M8.6 18H14a3.5 3.5 0 0 0 0-7h-4a3.5 3.5 0 0 1 0-7h5.4"/>
-        </svg>
-      </span>
-      <span class="brand-name">3Bytes <span>Route Planner</span></span>
-    </a>
-    <span class="header-note">Mainland Luzon · Car, bicycle or walking</span>
-  </div>
+<header class="topbar">
+  <a class="brand" href="/" aria-label="3Bytes Route Planner home">
+    <span class="brand-mark" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M8.6 18.6c2.6 0 3.2-1.4 3.9-2.6.7-1.3 1.4-2.4 3.5-2.4" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-dasharray="0.1 3.1"/><circle cx="6.2" cy="18.6" r="2.4" fill="#fff"/><path d="M16.4 2.8a4.6 4.6 0 0 1 4.6 4.6c0 3.4-4.6 7.2-4.6 7.2s-4.6-3.8-4.6-7.2a4.6 4.6 0 0 1 4.6-4.6z" fill="#fff"/><circle cx="16.4" cy="7.4" r="1.7" fill="var(--brand)"/></svg>
+    </span>
+    <span class="brand-name"><strong>3Bytes</strong><span>Route Planner</span></span>
+  </a>
 </header>
 
-<main class="container">
-  <div class="page-intro">
-    <h1>Plan your trip</h1>
-    <p>Get the distance, travel time and turn-by-turn directions between two places in mainland Luzon.</p>
-  </div>
+<div class="app">
+  <aside class="panel" aria-label="Trip planner">
+    <div class="panel-head">
+      <h1>Plan a trip</h1>
+      <p>Distance, travel time and turn-by-turn directions.</p>
+    </div>
 
-  <div class="layout">
-    <section class="card form-card" aria-label="Trip planner">
-
-      <!-- Step 1: find and confirm both places -->
-      <div class="step">
-        <h2 class="step-title"><span class="num">1</span>Choose your places</h2>
+    <!-- Route: find and confirm both places -->
+    <section class="section" aria-labelledby="route-label">
+      <h2 class="label" id="route-label">Route</h2>
+      <div class="route-fields">
         <div class="block" data-place="from">
-          <label class="field" for="from-input">Starting location</label>
-          <div class="row">
-            <input id="from-input" type="text" placeholder="e.g. Manila" autocomplete="off">
-            <button type="button" data-find>Find</button>
+          <label class="sr-only" for="from-input">Starting location</label>
+          <div class="input-wrap">
+            <input id="from-input" type="text" placeholder="Choose starting point" autocomplete="off" spellcheck="false"
+                   role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="from-list">
+            <button type="button" class="clear hidden" aria-label="Clear starting location"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15"/></svg></button>
+            <ul class="matches hidden" id="from-list" role="listbox" aria-label="Starting location suggestions"></ul>
           </div>
-          <ul class="matches"></ul>
-          <div class="chosen"></div>
         </div>
         <div class="block" data-place="to">
-          <label class="field" for="to-input">Destination</label>
-          <div class="row">
-            <input id="to-input" type="text" placeholder="e.g. Baguio" autocomplete="off">
-            <button type="button" data-find>Find</button>
+          <label class="sr-only" for="to-input">Destination</label>
+          <div class="input-wrap">
+            <input id="to-input" type="text" placeholder="Choose destination" autocomplete="off" spellcheck="false"
+                   role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="to-list">
+            <button type="button" class="clear hidden" aria-label="Clear destination"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15"/></svg></button>
+            <ul class="matches hidden" id="to-list" role="listbox" aria-label="Destination suggestions"></ul>
           </div>
-          <ul class="matches"></ul>
-          <div class="chosen"></div>
         </div>
+        <button type="button" class="swap" id="swap" aria-label="Swap starting point and destination" title="Swap"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3v13M7 3L4 6M7 3l3 3M13 17V4M13 17l-3-3M13 17l3-3"/></svg></button>
       </div>
-
-      <!-- Step 2: travel options -->
-      <div class="step">
-        <h2 class="step-title"><span class="num">2</span>How will you travel?</h2>
-        <div class="vehicle-grid" id="vehicle" role="group" aria-label="Vehicle">
-          <button type="button" class="vehicle-option" data-value="car" aria-pressed="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M5 17H3v-5l2.2-5.2A2 2 0 0 1 7.1 6h9.8a2 2 0 0 1 1.9 1.3L21 12v5h-2"/>
-              <path d="M5 17h14"/><circle cx="7.5" cy="17" r="2"/><circle cx="16.5" cy="17" r="2"/>
-              <path d="M3 12h18"/>
-            </svg>
-            <span>Car</span>
-          </button>
-          <button type="button" class="vehicle-option" data-value="bike" aria-pressed="false">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <circle cx="5.5" cy="16.5" r="3.5"/><circle cx="18.5" cy="16.5" r="3.5"/>
-              <path d="M5.5 16.5 9 9h6l3.5 7.5M9 9l3 7.5h-6.5M15 9l-1-3h-2.5"/>
-            </svg>
-            <span>Bicycle</span>
-          </button>
-          <button type="button" class="vehicle-option" data-value="foot" aria-pressed="false">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <circle cx="13" cy="4.5" r="1.8"/>
-              <path d="M10.5 21l1.8-6 2.2 1.8V21M9 11.5l2.2-2.2 2.6 1.4 2.2 3.3M9 11.5 7 16.5"/>
-            </svg>
-            <span>Walking</span>
-          </button>
-        </div>
-
-        <label class="field units-label" id="units-label">Distance units</label>
-        <div class="segmented" id="units" role="group" aria-labelledby="units-label">
-          <button type="button" data-value="km" aria-pressed="false">Kilometres</button>
-          <button type="button" data-value="mi" aria-pressed="false">Miles</button>
-          <button type="button" data-value="both" aria-pressed="true">Both</button>
-        </div>
-      </div>
-
-      <button type="button" class="primary" id="go" disabled>Get directions</button>
-      <div id="message"></div>
+      <p class="helper"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="7.5"/><path d="M10 9v4.5M10 6.5v.01"/></svg><span><strong>Mainland Luzon only.</strong> Start typing and pick a place from the list.</span></p>
     </section>
 
-    <div class="output">
-      <div class="map-wrap">
-        <div id="map" aria-label="Route map"></div>
-        <div class="map-empty" id="map-empty">
-          <div class="map-empty-box">
-            <strong>Your route will appear here</strong>
-            <span>Choose a starting point and a destination, then select Get directions.</span>
-          </div>
-        </div>
+    <!-- Travel options -->
+    <section class="section" aria-label="Travel options">
+      <h2 class="label" id="vehicle-label">Travel by</h2>
+      <div class="segmented" id="vehicle" role="group" aria-labelledby="vehicle-label">
+        <button type="button" data-value="car" aria-pressed="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5 17H3v-5l2.2-5.2A2 2 0 0 1 7.1 6h9.8a2 2 0 0 1 1.9 1.3L21 12v5h-2"/>
+            <path d="M5 17h14"/><circle cx="7.5" cy="17" r="2"/><circle cx="16.5" cy="17" r="2"/><path d="M3 12h18"/>
+          </svg>
+          <span>Car</span>
+        </button>
+        <button type="button" data-value="bike" aria-pressed="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="5.5" cy="16.5" r="3.5"/><circle cx="18.5" cy="16.5" r="3.5"/>
+            <path d="M5.5 16.5 9 9h6l3.5 7.5M9 9l3 7.5h-6.5M15 9l-1-3h-2.5"/>
+          </svg>
+          <span>Bicycle</span>
+        </button>
+        <button type="button" data-value="foot" aria-pressed="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="13" cy="4.5" r="1.8"/>
+            <path d="M10.5 21l1.8-6 2.2 1.8V21M9 11.5l2.2-2.2 2.6 1.4 2.2 3.3M9 11.5 7 16.5"/>
+          </svg>
+          <span>Walking</span>
+        </button>
       </div>
 
-      <!-- Route summary and directions -->
-      <section id="results" class="card hidden" aria-label="Route summary">
-        <h2 class="step-title"><span class="num">3</span>Your route</h2>
-        <p class="trip-title" id="r-title"></p>
-        <div class="stats">
-          <div class="stat"><small>Distance</small><strong id="r-distance"></strong></div>
-          <div class="stat"><small>Duration</small><strong id="r-duration"></strong></div>
-          <div class="stat"><small>Arrive by</small><strong id="r-eta"></strong></div>
-        </div>
-        <ol class="steps" id="r-steps"></ol>
-        <button type="button" id="more" class="hidden"></button>
-      </section>
+      <h2 class="label" id="units-label">Distance units</h2>
+      <div class="segmented" id="units" role="group" aria-labelledby="units-label">
+        <button type="button" data-value="km" aria-pressed="false"><span>Kilometres</span></button>
+        <button type="button" data-value="mi" aria-pressed="false"><span>Miles</span></button>
+        <button type="button" data-value="both" aria-pressed="true"><span>Both</span></button>
+      </div>
+    </section>
+
+    <!-- Webex notification -->
+    <section class="section" aria-label="Notifications">
+      <label class="switch-row" for="webex">
+        <span>
+          <strong>Send trip summary to Webex</strong>
+          <small id="webex-hint">Posts the route to the team's Webex room</small>
+        </span>
+        <input type="checkbox" id="webex" role="switch" checked>
+      </label>
+    </section>
+
+    <div class="cta">
+      <button type="button" class="primary" id="go" disabled>Get directions</button>
+      <p class="cta-hint" id="go-hint" aria-live="polite">Choose a starting location and a destination</p>
+      <div id="message" aria-live="polite"></div>
+    </div>
+
+    <!-- Results -->
+    <section id="results" class="section hidden" aria-label="Route summary">
+      <h2 class="label">Your route</h2>
+      <p class="trip-title" id="r-title"></p>
+      <div class="stats">
+        <div class="stat"><small>Distance</small><strong id="r-distance"></strong></div>
+        <div class="stat"><small>Duration</small><strong id="r-duration"></strong></div>
+        <div class="stat"><small>Arrive by</small><strong id="r-eta"></strong></div>
+      </div>
+      <div id="webex-status" aria-live="polite"></div>
+      <div class="table-wrap">
+        <table class="steps">
+          <thead><tr><th scope="col">No.</th><th scope="col">Instruction</th><th scope="col" style="text-align:right">Distance</th></tr></thead>
+          <tbody id="r-steps"></tbody>
+        </table>
+      </div>
+      <button type="button" id="more" class="hidden"></button>
+    </section>
+
+    <!-- Recent trips (shared with the terminal app's trip_history.json) -->
+    <section id="history" class="section hidden" aria-label="Recent trips">
+      <details class="dropdown">
+        <summary>
+          <span class="label">Recent trips</span>
+          <span class="count" id="trips-count"></span>
+          <svg class="chevron" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8l4 4 4-4"/></svg>
+        </summary>
+        <ul class="trips" id="trips"></ul>
+      </details>
+    </section>
+
+    <footer class="panel-foot">
+      3Bytes · DEVASC Project · Routing by Graphhopper · Map data &copy; OpenStreetMap contributors
+    </footer>
+  </aside>
+
+  <div class="map-area">
+    <div id="map" aria-label="Route map"></div>
+    <div class="map-chip" id="map-empty">
+      <strong>Your route will appear here</strong>
+      <span>Choose two places and select Get directions.</span>
+    </div>
+    <div class="map-legend" aria-hidden="true">
+      <span><i class="start"></i>Start</span>
+      <span><i class="end"></i>Destination</span>
+      <span><b class="line"></b>Route</span>
+      <span class="area">Mainland Luzon</span>
     </div>
   </div>
-</main>
-
-<footer>
-  <div class="container">
-    <span>3Bytes · DEVASC Project Activity 3</span>
-    <span>Routing by Graphhopper · Map data &copy; OpenStreetMap contributors</span>
-  </div>
-</footer>
+</div>
 
 <script>
 // ---------- state ----------
 const chosen = { from: null, to: null };          // confirmed locations
 let vehicle = "car", units = "both", allSteps = [];
 const PAGE = 20;                                   // directions shown before "Show more"
+const VEHICLE_NAMES = { car: "Car", bike: "Bicycle", foot: "Walking" };
+const calm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const cssVar = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 
 // ---------- map (optional: the planner still works if Leaflet cannot load) ----------
 let map = null, layers = null;
 if (window.L) {
-  map = L.map("map").setView([12.88, 121.77], 6);   // Philippines
+  map = L.map("map", { zoomControl: false }).setView([15.6, 121.0], 7);   // mainland Luzon
+  L.control.zoom({ position: "topright" }).addTo(map);
   L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
     maxZoom: 19, attribution: "&copy; OpenStreetMap contributors"
   }).addTo(map);
   layers = L.layerGroup().addTo(map);
+  window.addEventListener("resize", () => map.invalidateSize());
 } else {
   document.getElementById("map").textContent = "Map unavailable (no internet connection to load the map library).";
+  document.getElementById("map-empty").classList.add("hidden");
+  document.querySelector(".map-legend").classList.add("hidden");
 }
 
 // ---------- helpers ----------
@@ -418,7 +551,13 @@ function showMessage(text, kind) {
   box.appendChild(div);
 }
 function updateGoButton() {
-  document.getElementById("go").disabled = !(chosen.from && chosen.to);
+  const ready = Boolean(chosen.from && chosen.to);
+  document.getElementById("go").disabled = !ready;
+  const hint = document.getElementById("go-hint");
+  if (ready) hint.textContent = "";
+  else if (chosen.from) hint.textContent = "Now choose the destination";
+  else if (chosen.to) hint.textContent = "Now choose the starting location";
+  else hint.textContent = "Choose a starting location and a destination";
 }
 async function getJSON(url, options) {
   const reply = await fetch(url, options);
@@ -427,67 +566,137 @@ async function getJSON(url, options) {
   return data;
 }
 
-// ---------- step 1: find + confirm a place ----------
+// ---------- route: type-ahead place search (combobox) ----------
+const MIN_CHARS = 3, DEBOUNCE_MS = 300;
+const geocodeCache = new Map();                    // query -> reply, saves API calls
+const PIN_ICON = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 18s-5.5-5-5.5-9a5.5 5.5 0 0 1 11 0c0 4-5.5 9-5.5 9z"/><circle cx="10" cy="9" r="2"/></svg>';
+const places = {};                                 // per-field controls, used by swap
+
+async function geocode(q) {
+  const key = q.toLowerCase();
+  if (geocodeCache.has(key)) return geocodeCache.get(key);
+  const data = await getJSON("/api/geocode?q=" + encodeURIComponent(q));
+  geocodeCache.set(key, data);
+  return data;
+}
+
 document.querySelectorAll("[data-place]").forEach(block => {
   const which = block.dataset.place;
+  const wrap = block.querySelector(".input-wrap");
   const input = block.querySelector("input");
   const list = block.querySelector(".matches");
-  const chosenBox = block.querySelector(".chosen");
+  const clearBtn = block.querySelector(".clear");
+  let items = [], active = -1, timer = null, seq = 0, spinner = null;
 
-  // After a match is picked, hide the other options and show the choice with a "Change" button
-  function showChoice(m) {
-    list.classList.add("hidden");
-    chosenBox.innerHTML = "";
-    const label = document.createElement("span"); label.textContent = "✓ " + m.name;
-    const change = document.createElement("button"); change.type = "button"; change.textContent = "Change";
-    change.addEventListener("click", () => {          // re-open the list to pick another match
-      list.classList.remove("hidden"); chosenBox.innerHTML = "";
-      chosen[which] = null; updateGoButton();
+  function setLoading(on) {
+    if (on && !spinner) { spinner = document.createElement("span"); spinner.className = "spinner"; wrap.appendChild(spinner); }
+    if (!on && spinner) { spinner.remove(); spinner = null; }
+    clearBtn.classList.toggle("hidden", on || !input.value);
+  }
+  function open(on) {
+    list.classList.toggle("hidden", !on);
+    input.setAttribute("aria-expanded", String(on));
+    if (!on) { input.removeAttribute("aria-activedescendant"); active = -1; }
+  }
+  function highlight(index) {
+    const options = list.querySelectorAll("[role=option]");
+    if (!options.length) return;
+    active = (index + options.length) % options.length;
+    options.forEach((o, n) => o.setAttribute("aria-selected", String(n === active)));
+    input.setAttribute("aria-activedescendant", options[active].id);
+    options[active].scrollIntoView({ block: "nearest" });
+  }
+  function render(data, q) {
+    items = data.matches; list.innerHTML = "";
+    if (!items.length) {
+      const li = document.createElement("li"); li.className = "empty";
+      li.textContent = data.message || `No places found for "${q}" in mainland Luzon.`;
+      list.appendChild(li); open(true); return;
+    }
+    items.forEach((m, n) => {
+      const li = document.createElement("li");
+      li.id = `${which}-opt-${n}`; li.setAttribute("role", "option"); li.setAttribute("aria-selected", "false");
+      li.innerHTML = PIN_ICON;                                   // static icon only
+      const [first, ...rest] = m.name.split(",");
+      const main = document.createElement("span"); main.className = "primary-name"; main.textContent = first.trim();
+      const tag = document.createElement("span");
+      tag.className = "tag" + (m.exact ? "" : " warn");
+      tag.textContent = m.exact ? (m.type || "") : "not an exact match";
+      const sub = document.createElement("span"); sub.className = "secondary-name"; sub.textContent = rest.join(",").trim();
+      li.append(main, tag, sub);
+      li.addEventListener("mousedown", e => e.preventDefault());  // keep focus in the field
+      li.addEventListener("click", () => pick(m));
+      li.addEventListener("mousemove", () => { if (active !== n) highlight(n); });
+      list.appendChild(li);
     });
-    chosenBox.append(label, change);
+    open(true); highlight(0);                                     // first suggestion ready for Enter
+  }
+  function pick(m) {
+    chosen[which] = m;
+    input.value = m.name;
+    wrap.classList.add("is-set");
+    open(false); setLoading(false); showMessage(""); updateGoButton();
+    if (which === "from" && !chosen.to) places.to.input.focus();  // move on to the next field
+  }
+  function reset() {
+    chosen[which] = null; wrap.classList.remove("is-set"); updateGoButton();
+  }
+  async function search(now) {
+    const q = input.value.trim();
+    clearTimeout(timer);
+    if (q.length < MIN_CHARS) { open(false); setLoading(false); return; }
+    const run = async () => {
+      const mine = ++seq;                                       // ignore replies to older keystrokes
+      setLoading(true);
+      try {
+        const data = await geocode(q);
+        if (mine === seq && !chosen[which]) render(data, q);
+      } catch (err) {
+        if (mine === seq) { open(false); showMessage(err.message, "error"); }
+      } finally {
+        if (mine === seq) setLoading(false);
+      }
+    };
+    if (now) run(); else timer = setTimeout(run, DEBOUNCE_MS);
   }
 
-  async function find() {
-    const q = input.value.trim();
-    list.innerHTML = ""; list.classList.remove("hidden");
-    chosenBox.innerHTML = ""; chosen[which] = null; updateGoButton();
-    if (!q) { showMessage("Please type a place name.", "error"); return; }
-    showMessage("");
-    try {
-      const data = await getJSON("/api/geocode?q=" + encodeURIComponent(q));
-      if (!data.matches.length) { showMessage(data.message, "error"); return; }
-      if (!data.matches.some(m => m.exact)) {
-        showMessage(`None of the matches contain "${q}". Check the spelling before choosing.`, "warn");
-      }
-      data.matches.forEach(m => {
-        const li = document.createElement("li");
-        const btn = document.createElement("button");
-        btn.type = "button"; btn.setAttribute("aria-pressed", "false");
-        const name = document.createElement("span"); name.textContent = m.name;
-        const tag = document.createElement("span");
-        tag.className = "tag" + (m.exact ? "" : " warn");
-        tag.textContent = m.exact ? m.type : "not an exact match";
-        btn.append(name, tag);
-        btn.addEventListener("click", () => {
-          list.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", "false"));
-          btn.setAttribute("aria-pressed", "true");
-          chosen[which] = m;
-          showChoice(m);
-          showMessage("");
-          updateGoButton();
-        });
-        li.appendChild(btn); list.appendChild(li);
-      });
-    } catch (err) { showMessage(err.message, "error"); }
-  }
-  block.querySelector("[data-find]").addEventListener("click", find);
-  input.addEventListener("keydown", e => { if (e.key === "Enter") find(); });
-  input.addEventListener("input", () => {           // typing again clears the old choice
-    chosen[which] = null; chosenBox.innerHTML = ""; list.innerHTML = ""; updateGoButton();
+  input.addEventListener("input", () => { reset(); clearBtn.classList.toggle("hidden", !input.value); search(false); });
+  input.addEventListener("focus", () => { if (!chosen[which] && items.length && input.value.trim().length >= MIN_CHARS) open(true); else input.select(); });
+  input.addEventListener("blur", () => setTimeout(() => open(false), 120));
+  input.addEventListener("keydown", e => {
+    const isOpen = !list.classList.contains("hidden") && items.length;
+    if (e.key === "ArrowDown") { e.preventDefault(); if (isOpen) highlight(active + 1); else search(true); }
+    else if (e.key === "ArrowUp") { if (isOpen) { e.preventDefault(); highlight(active - 1); } }
+    else if (e.key === "Enter") {
+      e.preventDefault();
+      if (isOpen && active >= 0) pick(items[active]);
+      else if (chosen.from && chosen.to) document.getElementById("go").click();
+      else search(true);
+    }
+    else if (e.key === "Escape") { open(false); }
   });
+  clearBtn.addEventListener("click", () => {
+    input.value = ""; items = []; reset(); open(false); setLoading(false); input.focus();
+  });
+
+  places[which] = { input, wrap, setValue(m) {
+    chosen[which] = m; items = []; open(false);
+    input.value = m ? m.name : ""; wrap.classList.toggle("is-set", Boolean(m));
+    clearBtn.classList.toggle("hidden", !input.value);
+  } };
 });
 
-// ---------- step 2: vehicle + units options ----------
+// Swap start and destination (standard in route planners)
+document.getElementById("swap").addEventListener("click", () => {
+  const a = chosen.from, b = chosen.to;
+  const aText = places.from.input.value, bText = places.to.input.value;
+  places.from.setValue(b); places.to.setValue(a);
+  if (!b) places.from.input.value = bText;
+  if (!a) places.to.input.value = aText;
+  updateGoButton();
+});
+
+// ---------- travel options ----------
 function segmented(id, onChange) {
   document.querySelectorAll(`#${id} button`).forEach(btn => btn.addEventListener("click", () => {
     document.querySelectorAll(`#${id} button`).forEach(b => b.setAttribute("aria-pressed", "false"));
@@ -496,17 +705,18 @@ function segmented(id, onChange) {
   }));
 }
 segmented("vehicle", v => vehicle = v);
-segmented("units", v => units = v);
+segmented("units", v => { units = v; loadHistory(); });
 
-// ---------- step 3: route + results ----------
+// ---------- results ----------
 function renderSteps(count) {
   const list = document.getElementById("r-steps");
   list.innerHTML = "";
-  allSteps.slice(0, count).forEach(step => {
-    const li = document.createElement("li");
-    const text = document.createElement("span"); text.textContent = step.text;   // wraps naturally
-    const dist = document.createElement("span"); dist.className = "dist"; dist.textContent = step.distance;
-    li.append(text, dist); list.appendChild(li);
+  allSteps.slice(0, count).forEach((step, i) => {
+    const row = document.createElement("tr");
+    const no = document.createElement("td"); no.className = "no"; no.textContent = i + 1;
+    const text = document.createElement("td"); text.textContent = step.text;   // wraps naturally
+    const dist = document.createElement("td"); dist.className = "dist"; dist.textContent = step.distance;
+    row.append(no, text, dist); list.appendChild(row);
   });
   const more = document.getElementById("more");
   const left = allSteps.length - count;
@@ -515,20 +725,34 @@ function renderSteps(count) {
   more.onclick = () => renderSteps(allSteps.length);
 }
 
+function setTitle(data) {
+  const title = document.getElementById("r-title");
+  title.innerHTML = "";
+  title.append(`${data.from.split(",")[0]} → ${data.to.split(",")[0]}`);
+  const sub = document.createElement("small");
+  sub.textContent = `${VEHICLE_NAMES[data.vehicle] || data.vehicle} · ${data.from} to ${data.to}`;
+  title.appendChild(sub);
+}
+
 document.getElementById("go").addEventListener("click", async () => {
   const go = document.getElementById("go");
   go.disabled = true; go.textContent = "Getting directions…"; showMessage("");
   try {
     const data = await getJSON("/api/route", {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ from: chosen.from, to: chosen.to, vehicle, units })
+      body: JSON.stringify({ from: chosen.from, to: chosen.to, vehicle, units,
+                             webex: document.getElementById("webex").checked })
     });
     document.getElementById("r-distance").textContent = data.distance;
     document.getElementById("r-duration").textContent = data.duration;
     document.getElementById("r-eta").textContent = data.eta;
-    document.getElementById("r-title").textContent = `${data.from} → ${data.to} by ${data.vehicle}`;
+    setTitle(data);
     allSteps = data.steps; renderSteps(PAGE);
-    document.getElementById("results").classList.remove("hidden");
+    showWebexStatus(data.webex);
+    const results = document.getElementById("results");
+    results.classList.remove("hidden");
+    results.scrollIntoView({ behavior: calm() ? "auto" : "smooth", block: "start" });
+    loadHistory();
 
     if (map) drawRoute(data.line);
   } catch (err) {
@@ -538,15 +762,61 @@ document.getElementById("go").addEventListener("click", async () => {
   }
 });
 
+// ---------- Webex result ----------
+function showWebexStatus(webex) {
+  const box = document.getElementById("webex-status");
+  box.innerHTML = "";
+  if (!webex || webex.status === "skipped") return;
+  const kind = { sent: "ok", failed: "error", not_configured: "info" }[webex.status] || "info";
+  const div = document.createElement("div");
+  div.className = "notice " + kind;
+  div.textContent = (webex.status === "sent" ? "✓ " : "") + webex.message;
+  box.appendChild(div);
+}
+
+// ---------- recent trips ----------
+async function loadHistory() {
+  try {
+    const data = await getJSON("/api/history?units=" + units);
+    if (!data.webex_ready) {
+      document.getElementById("webex-hint").textContent = "Not set up yet: add WEBEX_BOT_TOKEN and WEBEX_ROOM_ID to .env";
+    }
+    const list = document.getElementById("trips");
+    list.innerHTML = "";
+    data.trips.forEach(t => {
+      const li = document.createElement("li");
+      const route = document.createElement("span"); route.className = "route";
+      route.textContent = `${t.from.split(",")[0]} → ${t.to.split(",")[0]}`;
+      const when = document.createElement("span"); when.className = "when";
+      when.textContent = t.when.replace("T", " ").slice(5, 16);          // "12-17 14:10"
+      const meta = document.createElement("span"); meta.className = "meta";
+      meta.textContent = `${VEHICLE_NAMES[t.vehicle] || t.vehicle} · ${t.distance} · ${t.duration}`;
+      li.append(route, when, meta); list.appendChild(li);
+    });
+    document.getElementById("trips-count").textContent = data.trips.length;
+    document.getElementById("history").classList.toggle("hidden", !data.trips.length);
+  } catch (err) { /* history is optional: ignore errors */ }
+}
+loadHistory();
+
+// ---------- map drawing: markers match the form's start / destination dots ----------
+function placeMarker(latlng, fill, ring, label) {
+  return L.circleMarker(latlng, {
+    radius: 8, color: ring, weight: 3, fillColor: fill, fillOpacity: 1
+  }).bindPopup(label).addTo(layers);
+}
 function drawRoute(lineFromServer) {
-    document.getElementById("map-empty").classList.add("hidden");
-    layers.clearLayers();
-    const a =[chosen.from.lat, chosen.from.lng], b = [chosen.to.lat, chosen.to.lng];
-    L.marker(a).bindPopup("Start: " + chosen.from.name).addTo(layers);
-    L.marker(b).bindPopup("Destination: " + chosen.to.name).addTo(layers);
-    const line = lineFromServer.length ? lineFromServer : [a, b];
-    const poly = L.polyline(line, { color: "#c2410c", weight: 5 }).addTo(layers);
-    map.fitBounds(poly.getBounds(), { padding: [30, 30] });
+  document.getElementById("map-empty").classList.add("hidden");
+  layers.clearLayers();
+  const ink = cssVar("--ink"), accent = cssVar("--accent"), ring = cssVar("--surface");
+  const route = cssVar("--route"), casing = cssVar("--route-casing");
+  const a = [chosen.from.lat, chosen.from.lng], b = [chosen.to.lat, chosen.to.lng];
+  const line = lineFromServer.length ? lineFromServer : [a, b];
+  L.polyline(line, { color: casing, weight: 9, opacity: 0.85, lineJoin: "round" }).addTo(layers);   // casing
+  const poly = L.polyline(line, { color: route, weight: 5, lineJoin: "round", lineCap: "round" }).addTo(layers);
+  placeMarker(a, ink, ring, "Start: " + chosen.from.name);
+  placeMarker(b, accent, ring, "Destination: " + chosen.to.name);
+  map.fitBounds(poly.getBounds(), { padding: [48, 48], animate: !calm() });
 }
 </script>
 </body>
