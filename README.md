@@ -32,6 +32,13 @@ Both versions use the same functions, so a fix in `app/graphhopper_enhanced.py` 
 
    **Never put your key in `.env.example` or in a `.py` file** – those are pushed to GitHub.
    `.env` is listed in `.gitignore`, so it stays on your computer.
+5. (Optional, for Webex notifications) Create a bot at https://developer.webex.com/my-apps,
+   add the bot to your team's Webex room, and add two more lines to `.env`:
+   ```
+   WEBEX_BOT_TOKEN=your_bot_token
+   WEBEX_ROOM_ID=your_room_id
+   ```
+   Without these, the app works normally and simply skips Webex.
 
 ## Run
 
@@ -60,6 +67,11 @@ python -m pytest
 pull request. Branch protection on `main` requires the **pytest** check to pass, so a change
 that breaks a test cannot be merged.
 
+The `Jenkinsfile` defines the same pipeline for **Jenkins**: it checks GitHub for new commits
+every minute (Poll SCM), installs the libraries and runs `python -m pytest`, publishing the
+results as a JUnit report. Create a *Pipeline* job in Jenkins, choose *Pipeline script from SCM*,
+and point it at this repository.
+
 ## Features
 
 Enhancements over the lab code:
@@ -81,12 +93,21 @@ Sprint 2 improvements (from QA test cases):
 14. **Luzon only** – places outside mainland Luzon (Visayas, Mindanao, ferry islands, other countries) are rejected, since trips are by car, bike or foot
 15. **Web UI** – browser version with a route map (Flask + Leaflet/OpenStreetMap)
 
+Final deliverable additions:
+16. **Webex Teams notifications** – every successful trip posts a summary (from, to, vehicle,
+    distance, duration, arrival, steps) to the team's Webex room; the web page shows whether it was sent
+17. **Directions table on the web page** – numbered No. / Instruction / Distance table
+18. **Recent trips on the web page** – the last 5 trips, shared with the terminal app's history
+19. **Jenkins pipeline** – `Jenkinsfile` runs the unit tests on every new commit
+
 ## Project files
 
 | File | Purpose |
 |---|---|
 | `app/graphhopper_enhanced.py` | Main app and all shared functions (see the function index in its docstring) |
-| `app/web_app.py` | Flask server: `/` page, `/api/geocode`, `/api/route` |
+| `app/web_app.py` | Flask server: `/` page, `/api/geocode`, `/api/route`, `/api/history` |
+| `app/webex_notify.py` | Posts trip summaries to the Webex Teams room |
+| `Jenkinsfile` | Jenkins CI pipeline that runs the tests on every new commit |
 | `app/templates/index.html` | Web page (HTML, CSS, JavaScript in one file) |
 | `lab/graphhopper_parse-json_1.py` … `_7.py` | Original lab steps, kept for reference |
 | `tests/` | pytest test cases (`conftest.py` holds the shared fakes) |

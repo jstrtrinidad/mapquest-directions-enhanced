@@ -14,8 +14,9 @@ HOW TO RUN
 HOW IT WORKS
     GET  /              -> the page (templates/index.html)
     GET  /api/geocode   -> ?q=Manila  returns the top matches so the user can confirm one
-    POST /api/route     -> JSON {from, to, vehicle, units} returns summary, steps
-                           and the route line for the map
+    POST /api/route     -> JSON {from, to, vehicle, units, webex} returns summary,
+                           steps, the route line for the map and the Webex result
+    GET  /api/history   -> ?units=km  the 5 most recent trips, newest first
     The API key stays on the server; the browser never sees it.
 """
 
@@ -25,6 +26,7 @@ import sys
 from flask import Flask, jsonify, render_template, request
 
 import graphhopper_enhanced as gh       # also loads .env if python-dotenv is installed
+import webex_notify
 
 app = Flask(__name__)
 API_KEY = os.environ.get("GRAPHHOPPER_API_KEY", "").strip()
@@ -74,6 +76,14 @@ def route():
 
     path = data["paths"][0]
     gh.save_trip(orig, dest, vehicle, path)      # shared history with the terminal app
+
+    # Post the trip summary to Webex (the route is still shown if Webex fails)
+    if body.get("webex", True):
+        sent, webex_message = gh.notify_webex(orig, dest, vehicle, units, path)
+        webex_status = {True: "sent", False: "failed", None: "not_configured"}[sent]
+    else:
+        webex_status, webex_message = "skipped", "Webex notification turned off."
+
     return jsonify({
         "from": orig.get("name", ""),
         "to": dest.get("name", ""),
@@ -85,7 +95,30 @@ def route():
                   for step in path["instructions"]],
         # Graphhopper gives [lng, lat]; Leaflet wants [lat, lng]
         "line": [[lat, lng] for lng, lat, *_ in path.get("points", {}).get("coordinates", [])],
+        "webex": {"status": webex_status, "message": webex_message},
     })
+
+
+@app.get("/api/history")
+def history():
+    """Return the 5 most recent saved trips, newest first, formatted in the chosen units."""
+    units = request.args.get("units", "km")
+    if units not in ("mi", "km", "both"):
+        return error("Units must be mi, km or both.", 400)
+    trips = []
+    for item in reversed(gh.load_history()[-5:]):
+        try:
+            trips.append({
+                "when": item["when"],
+                "from": item["from"],
+                "to": item["to"],
+                "vehicle": item["vehicle"],
+                "distance": gh.format_distance(item["distance_m"], units),
+                "duration": gh.format_duration(item["duration_ms"]),
+            })
+        except (KeyError, TypeError):
+            continue                                # skip a damaged entry
+    return jsonify({"trips": trips, "webex_ready": webex_notify.is_configured()})
 
 
 def start():
@@ -98,6 +131,10 @@ def start():
         sys.exit("Invalid API key: {}".format(message))
     if ok is None:
         print("Warning: could not reach Graphhopper ({}).".format(message))
+    if webex_notify.is_configured():
+        print("Webex notifications: ON")
+    else:
+        print("Webex notifications: OFF (add WEBEX_BOT_TOKEN and WEBEX_ROOM_ID to .env)")
     print("Open http://127.0.0.1:5000 in your browser (Ctrl+C to stop).")
     app.run(host="127.0.0.1", port=5000, debug=False)
 
